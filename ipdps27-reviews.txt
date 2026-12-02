@@ -1,0 +1,116 @@
+Reasons to Accept
+
+Please list all of the positive aspects of the paper, irrespective of your overall merit rating.
+
+Areas Needing Improvement
+
+If your overall merit score is lower than or equal to 3, please list three major concerns that prevent you from giving a higher rating. If you identify "limited or incremental novelty" as an issue, please cite the appropriate related works.
+
+Detailed Feedback for Authors
+
+Please provide a detailed review, including a detailed justification for your scores. This feedback should be actionable so that the authors can improve the work in the future. If you identify "limited or incremental novelty" as an issue, please cite the appropriate related works.
+
+
+--- 
+
+Reviewer 1
+
+ Reasons to Accept
+
+The authors study the GPU port of LESGO, which is a large FORTRAN code base.
+The code comprises advanced physics for wind farms with rotating geometries, but is conceptually simple in the sense that each time step boils down to a sequence of for loops.
+With OpenACC, we can offload these loops straightforwardly to GPUs.
+
+The paper is effectively a case study or log book of the GPU port.
+Its core contribution is that insight that data movements require particular care, as a naive approach would move data forth and back all the time.
+The authors therefore propose a careful annotation of data structures:
+Which parts do need to be moved forth and back, which data structures should reside on the accelerator, and which data structures can be replicated or moved across in chunks.
+
+The paper is straightforward to read.
+The problem tackled is timely.
+The work is solid in the sense that it works and provides speedup.
+
+ Areas Needing Improvement
+ 
+The approach is not novel. Indeed, the authors fail to reflect on related literature on the algorithm side outside of their problem domain.
+
+The plots are difficult to read. Notably Figure 3 suggests that there is no speedup in the CPU-only version at all. One has to study the scales carefully to see that this is not true.
+
+The claims are exaggerating. A solid baseline would quantify speedups over smaller problems, where everything can reside on the GPU and then argue over speed-downs which are requires to fit into the local GPU memory.
+
+ Detailed Feedback for Authors
+monospace
+Address the items from above, notably 1 and 3.
+
+
+Reviewer 2
+
+ Reasons to Accept
+
+This is a reasonably detailed paper on porting a FORTRAN wind farm simulation code to GPUs.
+The authors have provided substantial details about both the numerical algorithm and computational bottlenecks.
+I like Table III a lot as it is quite informative (it would help to mention that they are using all cores of CPU node on Perlmutter).
+They have included a physics validation of GPU code by comparing it with CPU code.
+
+ Areas Needing Improvement
+
+Fig 3 is a little challenging to understand. Does it mean that the same problem runs with 64 cores on 1 node but is out-of-memory with 128 cores? So, the increment in memory is due to "owned boundary" as described in Fig 2. It would be helpful to clarify this or explain in more detail.
+
+ Detailed Feedback for Authors
+
+I strongly encourage the authors to consider including a weak scaling of the CPU code.
+See 'Areas Needing Improvement' comment.
+
+
+Reviewer 3
+
+ Reasons to Accept
+
+The paper presents a GPU porting of the LESGO LES code and evaluates its performance on a 60-turbine wind farm simulation. The GPU implementation demonstrates promising speedups and parallel scaling performance. The paper focuses on minimizing host-device data movement and improving execution efficiency through several GPU optimization strategies.
+The paper presents a fine-grained data residency strategy that systematically classifies host-device coupling points in LESGO and introduces four treatments to guide compute offloading and data movement. The effectiveness of this strategy is demonstrated through performance experiments.
+The authors introduce three additional optimization strategies: chunk pipelining across serial processing chains, batching small work items, and overlapping CPU and GPU execution. These strategies address important performance bottlenecks in GPU-accelerated scientific applications.
+The paper provides a reasonably comprehensive performance evaluation, including strong and weak scaling studies, ablation experiments, and roofline analysis.
+
+ Areas Needing Improvement
+
+The paper would benefit from more comprehensive numerical validation of the GPU implementation against the original CPU version, particularly for representative LES configurations with the subgrid-scale (SGS) model enabled.
+The CPU scaling performance in Fig. 3 appears relatively poor. It is unclear whether this is due to inherent algorithmic limitations, communication overhead, or insufficient optimization of the CPU implementation. Further clarification would help establish the reliability of the CPU baseline used for performance comparisons.
+
+ Detailed Feedback for Authors
+
+Add numerical validation with the SGS model enabled. In the results section, Figs. 6 and 7 only present results with the SGS model and molecular viscosity disabled. Since LES relies on SGS modeling to represent unresolved turbulent motions, it is important to validate the GPU implementation under representative LES configurations with the SGS model enabled. The authors briefly state: "With the LASD model enabled, the two versions agree to roundoff over the first several steps, and their time-averaged statistics agree within sampling uncertainty." However, no quantitative comparisons are provided to support this statement. I suggest the authors to include additional validation results, such as comparisons of mean velocity profiles, turbulence statistics (e.g., second-order moments), and turbulent kinetic energy spectra. Such results would strengthen confidence in the numerical fidelity of the GPU implementation.
+
+Regarding the strong scaling results in Fig. 8, could the authors explicitly report the parallel scaling efficiency? The discussion of Fig. 9 indicates that 9.4M cells per GPU are insufficient to hide the host-side computation and communication overhead, which is a reasonable explanation for the observed performance limitations. Does this bottleneck become less significant in the two larger problem configurations?
+
+The proposed data residency strategy is an interesting contribution. Could the authors comment on its generalizability to other large-scale simulation codes, particularly those involving frequent CPU-GPU coupling or dynamically changing computational workloads?
+
+
+Reviewer 4
+
+ Reasons to Accept
+
+First GPU port (OpenACC-based) of LESGO large-eddy simulation legacy codebase (~70k lines of Fortran).
+Practical lessons in OpenACC-based GPU porting and optimizations targeting bandwidth-bound simulation code.
+Achieve 40x speedup over fiducial LESGO-CPU run at equal node count, and 90x on 64 GPUs; production simulation scaling demonstrated up to 128 GPUs.
+Excellent agreement between CPU reference and GPU port is demonstrated.
+Good weak scaling demonstrated from 4 up to 64 GPUs.
+Roofline plot and step-time breakdown help to explain performance aspects of the GPU code.
+
+ Areas Needing Improvement
+
+Main areas would be improved discussion surrounding CPU strong-scaling in Fig. 3, more detailed CPU profiling for more illuminating comparison if what differs between the GPU and CPU versions of the code, and some discussion about where 40x lies relative to the theoretical max improvement possible in an ideal GPU port of the code. Also some separation of single vs. multirank effects (i.e. GPU acceleration at single-rank vs. MPI communication effects).
+
+ Detailed Feedback for Authors
+
+The authors present the first GPU port (OpenACC-based) of LESGO large-eddy simulation code. Correctness is carefully validated through comparison to CPU reference, and report speedups of 40x at equal node counts (CPU vs. GPU), and up to 90x for a given simulation run on 64 GPUs. Good weak scaling and decent strong scaling are demonstrated for the GPU port. The roofline plot and step-time breakdown are helpful in understanding some GPU performance aspects of the ported code.
+
+My main comments and questions to authors are listed below:
+A fairer GPU to CPU comparison might be against OpenMP-parallelized CPU code; was this parallelization strategy ever explored on the host? In terms of speedup, how would the authors expect the OpenACC GPU port to compare to a host-only OpenMP-parallelized version of the code?
+For the remaining host-side functions in the GPU port, do the authors see optimization opportunities in OpenMP host-side parallelization?
+Strong scaling reported in Fig. 3 and discussed in Sec. III.B runs a bit counter to my normal idea of strong-scaling runs, where problem size is fixed and the compute resources used increases linearly (both memory and cores); thus it is unexpected to me to see the simulation runs out of memory as the number of processes increased. It looks like the first few points of the curve have increasing number of cores on one node, then the last few points of the curve each use 128 CPU cores per node, with 1,2,4 nodes. Some clarification in the text around this plot may help the reader.
+Fig. 3 indicates poor strong-scaling for the CPU version of the code, which is used as motivation for GPU-acceleration; indeed, 40x (node-for-node) speedup is demonstrated, so there is no question that the GPU approach was effective. But the motivation could be improved with detailed discussion of the inefficiencies that were already present in the original CPU code; given those: why, and how much, should we expect a GPU port to improve performance? It might be helpful to separate single-rank vs. multi-rank acceleration.
+It is interesting to me that the GPU port shows improved strong-scaling relative to the CPU version. If the CPU strong-scaling curve is relatively flat, this makes me think that communication cost increases with increased node count so as to counteract the savings from reduced per-node workload. So is this heavy communication cost just as present in the GPU version, but better compensated by the GPU-ported regions? More detailed investigation could be a candidate for future work, but if possible, a brief elucidation of the legacy CPU strong-scaling inefficiencies could be very helpful in the present manuscript.
+GPU port shows 40x speedup over reference CPU code; should we think of this speedup is 'great', 'good', 'fair', etc.? In other words, how much performance is theoretically still possible? For a single rank of a bandwidth-bound code, the theoretical upper bound could naively be the ratio of GPU and CPU bandwidths. While it is not necessary for a useful and effective GPU port to necessarily achieve a high fraction of this theoretical bound, it can be a useful reference point.
+GPU profiling is fairly informative (e.g. the kernel rooflines and step-time breakdowns), but CPU profiling is limited; more detailed CPU profiling would allow to compare against GPU profiling data and could help to better elucidate the performance differences.
+Is it fair to call the GPU strong scaling robust? The final two points in each curve of Fig. 8 seem relatively far from the ideal speedup (e.g., for 604M line final point, at 64 GPUs I'd expect ~0.04s per timestep, because 16 GPUs was around 0.16s per timestep). Is this inherited from inefficiencies in the legacy CPU version? Further discussion could aid the reader.
+In the roofline plot Fig. 10, are the bandwidths in roofline empirically measured or theoretical from a GPU spec sheet? If it's theoretical, perhaps it would be useful to compare against empirically measured roofline; this might show that the reported kernel efficiencies relative to roofline are performing even better relative to realistic sustained hardware performance.
